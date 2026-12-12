@@ -14,12 +14,14 @@ permissions:
 
 jobs:
   build-and-test:
-    name: Build and Unit Tests
+    name: Build, Tests and SonarCloud Analysis
     runs-on: ubuntu-latest
 
     steps:
       - name: Checkout Repository
         uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
 
       - name: Set up Java 17
         uses: actions/setup-java@v5
@@ -28,8 +30,16 @@ jobs:
           java-version: '17'
           cache: maven
 
-      - name: Run Maven Tests
-        run: mvn -B clean verify
+      - name: Build, Test and SonarCloud Analysis
+        run: >
+          ./mvnw -B clean verify
+          org.sonarsource.scanner.maven:sonar-maven-plugin:sonar
+          -Dsonar.organization=vihari7
+          -Dsonar.projectKey=Vihari7_EEI6369-Cloud-Lab-Assessment
+          -Dsonar.host.url=https://sonarcloud.io
+          -Dsonar.qualitygate.wait=true
+        env:
+          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
 
   trivy-filesystem-scan:
     name: Trivy Filesystem Scan
