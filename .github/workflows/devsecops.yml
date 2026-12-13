@@ -77,3 +77,35 @@ jobs:
           format: table
           exit-code: '1'
           severity: CRITICAL
+
+  push-to-ecr:
+    name: Push Docker Image to Amazon ECR
+    runs-on: ubuntu-latest
+    needs:
+      - build-and-test
+      - trivy-filesystem-scan
+      - docker-build-and-scan
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@08c6903cd8c0fde910a37f88322edcfb5dd907a8 # v5.0.0
+
+      - name: Configure AWS Credentials
+        uses: aws-actions/configure-aws-credentials@dc15517bef6b1d2dbba9c6871a971c61ecfbc08e # v6.3.2
+        with:
+          aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
+          aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+          aws-region: ap-southeast-2
+
+      - name: Login to Amazon ECR
+        run: |
+          aws ecr get-login-password --region ap-southeast-2 | docker login --username AWS --password-stdin 061203984815.dkr.ecr.ap-southeast-2.amazonaws.com
+
+      - name: Build Docker Image for ECR
+        run: |
+          docker build -t 061203984815.dkr.ecr.ap-southeast-2.amazonaws.com/student-management:${{ github.sha }} .
+
+      - name: Push Docker Image to ECR
+        run: |
+          docker push 061203984815.dkr.ecr.ap-southeast-2.amazonaws.com/student-management:${{ github.sha }}
