@@ -57,3 +57,23 @@ jobs:
           severity: CRITICAL
           exit-code: '1'
           format: table
+
+  docker-build-and-scan:
+    name: Docker Build and Trivy Image Scan
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v5
+
+      - name: Build Docker Image
+        run: |
+          docker build -t student-management:${{ github.sha }} .
+
+      - name: Run Trivy Image Vulnerability Scan
+        uses: aquasecurity/trivy-action@v0.36.0
+        with:
+          image-ref: student-management:${{ github.sha }}
+          format: table
+          exit-code: '1'
+          severity: CRITICAL
